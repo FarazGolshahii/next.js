@@ -272,14 +272,14 @@ async fn handle_declared_export(
     match export {
         EsmExport::ImportedBinding(reference, name, _) => {
             if let ReferencedAsset::Some(module) =
-                ReferencedAsset::from_resolve_result(reference.resolve_reference()).await?
+                ReferencedAsset::from_resolve_result(reference.resolve_reference().await?).await?
             {
                 return Ok(ControlFlow::Continue((*module, name.clone())));
             }
         }
         EsmExport::ImportedNamespace(reference) => {
             if let ReferencedAsset::Some(module) =
-                ReferencedAsset::from_resolve_result(reference.resolve_reference()).await?
+                ReferencedAsset::from_resolve_result(reference.resolve_reference().await?).await?
             {
                 return Ok(ControlFlow::Break(FollowExportsResult {
                     module,
@@ -393,7 +393,7 @@ async fn get_all_export_names(
         .map(async |esm_ref| {
             Ok(
                 if let ReferencedAsset::Some(m) =
-                    ReferencedAsset::from_resolve_result(esm_ref.resolve_reference()).await?
+                    ReferencedAsset::from_resolve_result(esm_ref.resolve_reference().await?).await?
                 {
                     Some(expand_star_exports(**esm_ref, *m))
                 } else {
@@ -461,7 +461,8 @@ pub async fn expand_star_exports(
                 }
                 for esm_ref in exports.star_exports.iter() {
                     if let ReferencedAsset::Some(asset) =
-                        &ReferencedAsset::from_resolve_result(esm_ref.resolve_reference()).await?
+                        &ReferencedAsset::from_resolve_result(esm_ref.resolve_reference().await?)
+                            .await?
                         && checked_modules.insert(*asset)
                     {
                         queue.push((*esm_ref, *asset, asset.get_exports()));
@@ -621,7 +622,7 @@ impl EsmExports {
             // TODO(PACK-2176): we probably need to handle re-exporting from external
             // modules.
             let ReferencedAsset::Some(asset) =
-                &ReferencedAsset::from_resolve_result(esm_ref.resolve_reference()).await?
+                &ReferencedAsset::from_resolve_result(esm_ref.resolve_reference().await?).await?
             else {
                 continue;
             };
@@ -662,7 +663,7 @@ async fn compact_reference_target(
     scope_hoisting_context: ScopeHoistingContext<'_>,
 ) -> Result<Option<(NamespaceKey, ResolvedVc<Box<dyn EcmascriptChunkPlaceable>>)>> {
     let referenced_asset =
-        ReferencedAsset::from_resolve_result(reference.resolve_reference()).await?;
+        ReferencedAsset::from_resolve_result(reference.resolve_reference().await?).await?;
     let Some(ReferencedAssetIdent::Module {
         ctxt,
         import_source:
@@ -814,7 +815,7 @@ async fn build_compact_reexports(
         };
 
         let referenced_asset =
-            ReferencedAsset::from_resolve_result(esm_ref.resolve_reference()).await?;
+            ReferencedAsset::from_resolve_result(esm_ref.resolve_reference().await?).await?;
         let Some(ReferencedAssetIdent::Module {
             ctxt,
             export: Some(imported_key),
@@ -1318,7 +1319,8 @@ impl EsmExports {
                 }
                 EsmExport::ImportedBinding(esm_ref, name, mutable) => {
                     let referenced_asset =
-                        ReferencedAsset::from_resolve_result(esm_ref.resolve_reference()).await?;
+                        ReferencedAsset::from_resolve_result(esm_ref.resolve_reference().await?)
+                            .await?;
                     referenced_asset
                         .get_ident(chunking_context, Some(name.clone()), scope_hoisting_context)
                         .await?
@@ -1385,7 +1387,8 @@ impl EsmExports {
                 }
                 EsmExport::ImportedNamespace(esm_ref) => {
                     let referenced_asset =
-                        ReferencedAsset::from_resolve_result(esm_ref.resolve_reference()).await?;
+                        ReferencedAsset::from_resolve_result(esm_ref.resolve_reference().await?)
+                            .await?;
                     referenced_asset
                         .get_ident(chunking_context, None, scope_hoisting_context)
                         .await?
