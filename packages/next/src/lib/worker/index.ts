@@ -137,6 +137,11 @@ export interface WorkerOptions {
   onActivityAbort?: () => void
   /** Called before retrying a method call after a WorkerExitError */
   onRestart?: (method: string, args: any[], attempts: number) => void
+  /**
+   * Called when a worker exits unexpectedly (crash, signal), also while it
+   * has no calls running. Passed through to WorkerPool.
+   */
+  onWorkerExit?: (code: number | null, signal: string | null) => void
   /** Method names exported by the worker module to expose on this Worker instance */
   exposedMethods: ReadonlyArray<string>
   /** Keep stateful calls on a particular pool slot across dispatches. */
@@ -380,6 +385,7 @@ export class Worker {
       enableSourceMaps,
       timeout,
       onRestart,
+      onWorkerExit,
       debuggerPortOffset,
       isolatedMemory,
       onActivity,
@@ -450,6 +456,7 @@ export class Worker {
       onExternalKill: workerKillRecovery
         ? (kill) => this._onExternalKill(kill)
         : undefined,
+      onWorkerExit,
       onCustomMessage: (data) => {
         if (
           data &&
